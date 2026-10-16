@@ -1,3 +1,30 @@
+## run susie on traits
+
+# Step 1: run SuSiE-RSS on each trait separately, one LD block at a time.
+#
+# Inputs
+#   beta_hat, se : J x T matrices (dat$beta_hat, dat$s_estimate)
+#   ld_list      : list of LD (correlation) matrices, one per block, in the same
+#                  variant order as the rows of beta_hat (ld_mat_list)
+#   n            : GWAS sample size (50000 in the simulation)
+#
+# Output (list)
+#   pip   : J x T matrix of per-variant PIPs (0 for blocks that were skipped)
+#   cs    : data.frame with one row per credible set, per trait
+#           (trait, block, cs, size, min_abs_corr, lead, lead_pip, members)
+#           `lead` and `members` are row indices into beta_hat
+#   fits  : per-trait list of per-block susie fits (only if keep_fits = TRUE)
+#
+# Notes
+#   * Blocks whose strongest |z| is below `skip_z` are not fitted (PIPs set to 0).
+#     This is a speed shortcut; set skip_z = 0 to fit every block. Because the
+#     union over traits is taken later, a block skipped for one trait is still
+#     picked up if it matters for another.
+#   * estimate_residual_variance = FALSE is susie_rss's default and is kept
+#     explicit here. With z-scores plus the population LD this is the safe choice.
+#   * L is the maximum number of effects per block, not per genome.
+
+
 run_susie_per_trait <- function(beta_hat, se, ld_list, n,
                                 L = 10,
                                 coverage = 0.95,
