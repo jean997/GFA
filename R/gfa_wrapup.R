@@ -62,7 +62,7 @@ gfa_wrapup <- function(fit, method, scale = NULL,
               num_single = length(single_ix),
               error_ix = error_ix,
               scale = scale)
-  if(ncol(F_hat) > 0){
+  if(!is.null(F_hat) && ncol(F_hat) > 0){
     ret$gfa_pve <- pve2(ret, error_ix)
   }
   return(ret)
