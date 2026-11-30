@@ -73,8 +73,12 @@ gfa_duplicate_check <- function(fit, dim = 2, check_thresh = 0.5, F_compare = NU
       if(fit_rem$elbo > fit$elbo){
         message("Removing factor ", i, " (potential duplicate, similarity ", round(cand_val[j], 3), ")")
         fit <- fit_rem
-        if(any(fit$flash_fit$is.zero)){
-          fit <- flash_nullcheck(fit, tol = -Inf)
+        ## remove estimated factors that became zero (fixed factors are left for role-aware nullchecks)
+        fix_now <- my_flash_get_fixed_idx(fit)
+        fixed_now <- if(dim == 2) fix_now$factors else fix_now$loadings
+        zero_ix <- setdiff(which(fit$flash_fit$is.zero), fixed_now)
+        if(length(zero_ix) > 0){
+          fit <- flash_factors_remove(fit, kset = zero_ix)
         }
         removed <- TRUE
         break

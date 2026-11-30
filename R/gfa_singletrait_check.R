@@ -1,14 +1,21 @@
 ## est_fixed_ix: indices of estimated factors with F fixed (from F_init with fix_F/freeze_F).
-## These must be the first factors. All other fixed factors are error factors.
-gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix = integer(0)){
+## These must be the first factors.
+## num_single_fixed: number of single-trait factors already in the fit. Factors are assumed to be
+## ordered estimated, single-trait, error, so the first num_single_fixed of the remaining fixed
+## factors are single-trait factors and the rest are error factors.
+gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix = integer(0),
+                                  num_single_fixed = 0){
 
   nfactor <- ncol(fit$F_pm)
 
   stopifnot(all(est_fixed_ix == seq_along(est_fixed_ix)))
   fix_ix <- my_flash_get_fixed_idx(fit)
-  error_ix <- setdiff(fix_ix$factors, est_fixed_ix)
+  other_fixed <- sort(setdiff(fix_ix$factors, est_fixed_ix))
+  stopifnot(length(other_fixed) >= num_single_fixed)
+  error_ix <- other_fixed[setdiff(seq_along(other_fixed), seq_len(num_single_fixed))]
   num_error_fixed <- length(error_ix)
-  num_single_fixed <- 0
+  ## existing single-trait factors are kept in the block before the error factors,
+  ## the same as factors converted in earlier iterations below
   num_est <- nfactor - num_error_fixed
 
   checked_trait <- c()

@@ -171,47 +171,22 @@ gfa_fit <- function(Z_hat = NULL,
 
   fit$method <- method
   ## wrap up
+  if(dat$fix_F){
+    F_fixed <- dat$F_init
+  }else{
+    F_fixed <- NULL
+  }
   if(is.null(fit$flash_fit$maxiter.reached) & wrapup){
-    fit <- flash_nullcheck(fit, tol = 0, remove = TRUE)
-    if(dat$fix_F){
-      F_compare <- dat$F_init
-    }else{
-      F_compare <- NULL
-    }
-    fit <- gfa_duplicate_check(fit,
-                               dim = 2,
-                               check_thresh = params$duplicate_check_thresh,
-                               F_compare = F_compare)
-
-    ## Factors fixed at F_init are estimated (multi-trait) factors even though F is fixed.
-    ## They are always the first factors.
-    est_fixed_ix <- get_fixed_init_idx(fit, dat$F_init, dat$fix_F)
-    if(single_check){
-      fit <- gfa_singletrait_check(fit, check_thresh = params$singletrait_check_thresh, params = params,
-                                   est_fixed_ix = est_fixed_ix)
-      fit <- add_single_trait_factor_prewrapup(fit = fit$fit, params, fit$n_single, fit$n_error,  1:nrow(fit$fit$F_pm))
-      ret <- gfa_wrapup(fit$fit,
-                        method = method,
-                        scale = dat$scale,
-                        n_single = fit$n_single,
-                        n_est_fixed = length(get_fixed_init_idx(fit$fit, dat$F_init, dat$fix_F)),
-                        nullcheck = TRUE)
-    }else{
-      ret <- gfa_wrapup(fit,
-                        method = method,
-                        scale = dat$scale,
-                        n_single = 0,
-                        n_est_fixed = length(est_fixed_ix),
-                        nullcheck = TRUE)
-    }
-    ret$num_est_fixed <- length(get_fixed_init_idx(ret$fit, dat$F_init, dat$fix_F))
+    ret <- gfa_postfit(fit, method = method, scale = dat$scale, params = dat$params,
+                       single_check = single_check, F_fixed = F_fixed)
     ret$R <- dat$R
-    ret$params <- dat$params
   }else{
     ret <- list(fit = fit,
+                method = method,
                 params = dat$params,
                 scale = dat$scale,
-                R = dat$R)
+                R = dat$R,
+                num_est_fixed = length(get_fixed_init_idx(fit, F_fixed, !is.null(F_fixed))))
   }
   return(ret)
 }
@@ -300,4 +275,50 @@ gfa_init_FL <- function(fit, dat, noR = FALSE){
                    ebnm_fn = list(dat$params$ebnm_fn_L, dat$params$ebnm_fn_F) )
   }
   return(fit)
+}
+
+## Post-fit steps shared by gfa_fit and gfa_rebackfit: nullcheck, duplicate check,
+## single-trait check, adding single-trait factors, and gfa_wrapup.
+## Factors are assumed to be ordered: estimated, single-trait (fixed), error (fixed).
+## F_fixed: z-score scale matrix of fixed estimated factors (F_init with fix_F/freeze_F), or NULL.
+## These must be the first factors.
+## n_single, n_error: numbers of single-trait and error factors already in the fit. If n_error is NULL
+## (a fresh fit, with no single-trait factors yet), all fixed factors other than the F_fixed factors are
+## error factors.
+gfa_postfit <- function(fit, method, scale, params, single_check = TRUE,
+                        F_fixed = NULL, n_single = 0, n_error = NULL){
+  has_fixed <- !is.null(F_fixed)
+  if(is.null(n_error)){
+    stopifnot(n_single == 0)
+    fit <- flash_nullcheck(fit, tol = 0, remove = TRUE)
+  }else{
+    ## role-aware removal of zero factors
+    nc <- gfa_nullcheck(fit, num_single_fixed = n_single, num_error_fixed = n_error)
+    fit <- nc$fit
+    n_single <- nc$n_single
+  }
+  fit <- gfa_duplicate_check(fit,
+                             dim = 2,
+                             check_thresh = params$duplicate_check_thresh,
+                             F_compare = F_fixed)
+
+  ## Factors fixed at F_init are estimated (multi-trait) factors even though F is fixed.
+  est_fixed_ix <- get_fixed_init_idx(fit, F_fixed, has_fixed)
+  if(single_check){
+    st <- gfa_singletrait_check(fit, check_thresh = params$singletrait_check_thresh, params = params,
+                                est_fixed_ix = est_fixed_ix, num_single_fixed = n_single)
+    st <- add_single_trait_factor_prewrapup(fit = st$fit, params, st$n_single, st$n_error,  1:nrow(st$fit$F_pm))
+    fit <- st$fit
+    n_single <- st$n_single
+    est_fixed_ix <- get_fixed_init_idx(fit, F_fixed, has_fixed)
+  }
+  ret <- gfa_wrapup(fit,
+                    method = method,
+                    scale = scale,
+                    n_single = n_single,
+                    n_est_fixed = length(est_fixed_ix),
+                    nullcheck = TRUE)
+  ret$num_est_fixed <- length(get_fixed_init_idx(ret$fit, F_fixed, has_fixed))
+  ret$params <- params
+  return(ret)
 }
