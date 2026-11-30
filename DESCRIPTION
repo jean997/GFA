@@ -1,6 +1,6 @@
 Package: GFA
 Title: Genetic Factor Analysis (GFA)
-Version: 1.0.0.0500
+Version: 1.0.0.0501
 Date: 2026-11-30
 Authors@R: 
     person(given = "Jean",
