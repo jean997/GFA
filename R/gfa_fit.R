@@ -15,7 +15,8 @@
 #'@param R Estimated residual correlation matrix. This can be produced for example using R_ldsc or R_pt.
 #'@param params List of parameters. For most users this can be left at the default values. See Details.
 #'@param wrapup If FALSE, GFA will not perform wrap-up steps. Advanced option used for debugging.
-#'@param F_init Initial estimate of F (optional).
+#'@param F_init Initial estimate of F (optional). A matrix with one row per trait (in the same order as the
+#'columns of Z_hat or B_hat) and one column per factor, on the same scale as the returned F_hat (see Details).
 #'@param fix_F,freeze_F Options for fixing F at initialization. See Details.
 #'@return A list with elements L_hat and F_hat for estimated variant-factor and factor-trait effects, gfa_pve
 #'which contains the proportion of heritability explained by each factor, and some other objects useful internally.
@@ -44,10 +45,19 @@
 #'
 #'init_fn: Flashier initialization function.
 #'
+#'F_init should be supplied on the same scale as F_hat: the standardized trait (or liability) scale if
+#'Z_hat and N are given, the natural trait scale if B_hat and S are given, or the z-score scale if Z_hat is
+#'given without N. For example, F_hat from a previous GFA fit can be passed directly. Only the direction of each
+#'column matters, since columns of F are only identified up to scaling.
+#'
 #'fix_F and freeze_F provide different ways to fix initial estimates. If fix_F is TRUE, the factors
 #'supplied to F_init will not be updated. However, GFA will be allowed to add additional factors to the final fit.
-#'If freeze_F is TRUE, GFA will not add additional factors and the final value of F_hat will be equal to F_init
-#'up to column scaling constants.
+#'If freeze_F is TRUE, GFA will not add additional multi-trait factors and the multi-trait factors in F_hat
+#'will be equal to F_init up to column scaling constants (factors whose loadings are estimated to be zero are
+#'removed). In both cases, the fixed factors are the first columns of F_hat, and the number of fixed factors
+#'remaining in the fit is returned as num_est_fixed.
+#'Single-trait factors are still added when freeze_F is TRUE. These capture trait-specific
+#'effects (part of the Theta term in the GFA model) and are returned separately in F_hat_single.
 #'
 #'The returned object will be a list with the following elements: F_hat (factor estimate), L_hat (loadings estimate), F_hat_single (the columns of
 #'F_hat corresponding to single trait factors), F_hat_multi (the columns of F corresponding to multi-trait factors), fit (a flashier object),
@@ -129,6 +139,13 @@ gfa_fit <- function(Z_hat = NULL,
   dat <- gfa_set_data(Y = Z_hat, scale = scale, R = R, params = params)
 
 
+  if(!is.null(F_init)){
+    if(!is.matrix(F_init) || nrow(F_init) != dat$p){
+      stop("F_init must be a matrix with ", dat$p, " rows (one per trait).")
+    }
+    ## F_init is supplied on the same scale as F_hat; GFA fits on the z-score scale
+    F_init <- F_init*dat$scale
+  }
   dat$F_init <- F_init
   dat$fix_F <- fix_F
   dat$freeze_F <- freeze_F
@@ -160,21 +177,28 @@ gfa_fit <- function(Z_hat = NULL,
                                dim = 2,
                                check_thresh = params$duplicate_check_thresh)
 
+    ## Factors fixed at F_init are estimated (multi-trait) factors even though F is fixed.
+    ## They are always the first factors.
+    est_fixed_ix <- get_fixed_init_idx(fit, dat$F_init, dat$fix_F)
     if(single_check){
-      fit <- gfa_singletrait_check(fit, check_thresh = params$singletrait_check_thresh, params = params)
+      fit <- gfa_singletrait_check(fit, check_thresh = params$singletrait_check_thresh, params = params,
+                                   est_fixed_ix = est_fixed_ix)
       fit <- add_single_trait_factor_prewrapup(fit = fit$fit, params, fit$n_single, fit$n_error,  1:nrow(fit$fit$F_pm))
       ret <- gfa_wrapup(fit$fit,
                         method = method,
                         scale = dat$scale,
                         n_single = fit$n_single,
+                        n_est_fixed = length(get_fixed_init_idx(fit$fit, dat$F_init, dat$fix_F)),
                         nullcheck = TRUE)
     }else{
       ret <- gfa_wrapup(fit,
                         method = method,
                         scale = dat$scale,
                         n_single = 0,
+                        n_est_fixed = length(est_fixed_ix),
                         nullcheck = TRUE)
     }
+    ret$num_est_fixed <- length(get_fixed_init_idx(ret$fit, dat$F_init, dat$fix_F))
     ret$R <- dat$R
     ret$params <- dat$params
   }else{

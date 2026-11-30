@@ -45,7 +45,8 @@ If using B_hat, you must also provide S.}
 
 \item{wrapup}{If FALSE, GFA will not perform wrap-up steps. Advanced option used for debugging.}
 
-\item{F_init}{Initial estimate of F (optional).}
+\item{F_init}{Initial estimate of F (optional). A matrix with one row per trait (in the same order as the
+columns of Z_hat or B_hat) and one column per factor, on the same scale as the returned F_hat (see Details).}
 
 \item{fix_F, freeze_F}{Options for fixing F at initialization. See Details.}
 }
@@ -81,10 +82,19 @@ ebnm_fn_F and ebnm_fn_L: Prior families for factors and loadings. Defaults to po
 
 init_fn: Flashier initialization function.
 
+F_init should be supplied on the same scale as F_hat: the standardized trait (or liability) scale if
+Z_hat and N are given, the natural trait scale if B_hat and S are given, or the z-score scale if Z_hat is
+given without N. For example, F_hat from a previous GFA fit can be passed directly. Only the direction of each
+column matters, since columns of F are only identified up to scaling.
+
 fix_F and freeze_F provide different ways to fix initial estimates. If fix_F is TRUE, the factors
 supplied to F_init will not be updated. However, GFA will be allowed to add additional factors to the final fit.
-If freeze_F is TRUE, GFA will not add additional factors and the final value of F_hat will be equal to F_init
-up to column scaling constants.
+If freeze_F is TRUE, GFA will not add additional multi-trait factors and the multi-trait factors in F_hat
+will be equal to F_init up to column scaling constants (factors whose loadings are estimated to be zero are
+removed). In both cases, the fixed factors are the first columns of F_hat, and the number of fixed factors
+remaining in the fit is returned as num_est_fixed.
+Single-trait factors are still added when freeze_F is TRUE. These capture trait-specific
+effects (part of the Theta term in the GFA model) and are returned separately in F_hat_single.
 
 The returned object will be a list with the following elements: F_hat (factor estimate), L_hat (loadings estimate), F_hat_single (the columns of
 F_hat corresponding to single trait factors), F_hat_multi (the columns of F corresponding to multi-trait factors), fit (a flashier object),

@@ -1,6 +1,10 @@
 #'@export
+## Factors are assumed to be ordered: estimated, single-trait, error.
+## n_est_fixed is the number of estimated factors with F fixed (from F_init with fix_F/freeze_F);
+## all other fixed factors are single-trait or error factors.
 gfa_wrapup <- function(fit, method, scale = NULL,
                        n_single = 0,
+                       n_est_fixed = 0,
                        nullcheck = FALSE){
 
   fix_ix <- my_flash_get_fixed_idx(fit)
@@ -8,7 +12,7 @@ gfa_wrapup <- function(fit, method, scale = NULL,
     stop("Something is wrong. Loadings are fixed.")
   }
   ntotal <- fit$n_factors
-  n_est <- ntotal - length(fix_ix$factors)
+  n_est <- ntotal - length(fix_ix$factors) + n_est_fixed
   n_error <- ntotal - n_est - n_single
 
   if(nullcheck){

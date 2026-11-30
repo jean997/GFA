@@ -161,3 +161,17 @@ my_flash_get_fixed_idx <- function(fl){
   return(list("factors" = fixed_ix2,
               "loadings" = fixed_ix1))
 }
+
+
+## Indices of factors whose F is fixed at a column of F_init (supplied with fix_F or freeze_F).
+## These are estimated (multi-trait) factors, unlike the other fixed factors
+## (single-trait and error factors). Columns are matched up to scale.
+get_fixed_init_idx <- function(fit, F_init, fix_F){
+  if(is.null(F_init) || !fix_F) return(integer(0))
+  fix_ix <- my_flash_get_fixed_idx(fit)$factors
+  if(length(fix_ix) == 0) return(integer(0))
+  A <- norm_cols(fit$F_pm[, fix_ix, drop = FALSE])$A
+  B <- norm_cols(F_init)$A
+  is_init <- rowSums(abs(crossprod(A, B)) > 1 - 1e-8) > 0
+  return(fix_ix[is_init])
+}

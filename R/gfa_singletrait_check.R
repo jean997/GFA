@@ -1,10 +1,13 @@
-gfa_singletrait_check <- function(fit, check_thresh = 0.9, params){
+## est_fixed_ix: indices of estimated factors with F fixed (from F_init with fix_F/freeze_F).
+## These must be the first factors. All other fixed factors are error factors.
+gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix = integer(0)){
 
   nfactor <- ncol(fit$F_pm)
 
+  stopifnot(all(est_fixed_ix == seq_along(est_fixed_ix)))
   fix_ix <- my_flash_get_fixed_idx(fit)
-  num_error_fixed <- length(fix_ix$factors)
-  error_ix <- fix_ix$factors
+  error_ix <- setdiff(fix_ix$factors, est_fixed_ix)
+  num_error_fixed <- length(error_ix)
   num_single_fixed <- 0
   num_est <- nfactor - num_error_fixed
 
