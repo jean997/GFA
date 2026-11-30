@@ -173,9 +173,15 @@ gfa_fit <- function(Z_hat = NULL,
   ## wrap up
   if(is.null(fit$flash_fit$maxiter.reached) & wrapup){
     fit <- flash_nullcheck(fit, tol = 0, remove = TRUE)
+    if(dat$fix_F){
+      F_compare <- dat$F_init
+    }else{
+      F_compare <- NULL
+    }
     fit <- gfa_duplicate_check(fit,
                                dim = 2,
-                               check_thresh = params$duplicate_check_thresh)
+                               check_thresh = params$duplicate_check_thresh,
+                               F_compare = F_compare)
 
     ## Factors fixed at F_init are estimated (multi-trait) factors even though F is fixed.
     ## They are always the first factors.
