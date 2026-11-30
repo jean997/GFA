@@ -50,7 +50,7 @@ gfa_singletrait_check <- function(fit, check_thresh = 0.9, params){
 
         ## arrange back into original order
         if(i < nfactor){
-          new_order <- c(1:(i-1), nfactor, i:(nfactor-1))
+          new_order <- c(seq_len(i-1), nfactor, i:(nfactor-1))
           fitn <- flash_factors_reorder(fitn, new_order)
         }
         if(fitn$elbo > fit$elbo){

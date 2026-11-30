@@ -78,19 +78,15 @@ add_single_trait_factor_prewrapup <- function(fit, params, num_single_fixed, num
   }
 
   n_est <- fit$n_factors - num_single_fixed - num_error_fixed
-  if(length(n_est) > 0){
-    est_ix <- 1:n_est
-  }else{
-    est_ix <- c()
-  }
+  est_ix <- seq_len(n_est)
   if(num_single_fixed > 0){
     single_ix <- n_est + (1:num_single_fixed)
     cat(single_ix, "\n")
     single_traits <- which(rowSums(fit$F_pm[,single_ix, drop = FALSE]) != 0)
     stopifnot(length(single_traits) == num_single_fixed)
     if(all(ix %in% single_traits)){
-      warning("Requested single-trait factors are already present")
-      return(fit)
+      message("All requested single-trait factors are already present")
+      return(list(fit = fit, n_est = n_est, n_single = num_single_fixed, n_error = num_error_fixed))
     }
     ix <- ix[!ix %in% single_traits]
   }else{
