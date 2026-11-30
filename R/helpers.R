@@ -175,3 +175,16 @@ get_fixed_init_idx <- function(fit, F_init, fix_F){
   is_init <- rowSums(abs(crossprod(A, B)) > 1 - 1e-8) > 0
   return(fix_ix[is_init])
 }
+
+## flash_factors_reorder (flashier 1.0.60) drops the "lowrank" class from EF and EF2,
+## which makes a later flash_backfit fail ("non-numeric argument to binary operator").
+## Reorder and restore the class.
+gfa_factors_reorder <- function(fit, kset){
+  fit <- flash_factors_reorder(fit, kset)
+  for(nm in c("EF", "EF2")){
+    if(!inherits(fit$flash_fit[[nm]], "lowrank")){
+      class(fit$flash_fit[[nm]]) <- c("lowrank", class(fit$flash_fit[[nm]]))
+    }
+  }
+  return(fit)
+}

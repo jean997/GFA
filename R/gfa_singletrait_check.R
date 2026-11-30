@@ -54,7 +54,7 @@ gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix 
         ## arrange back into original order
         if(i < nfactor){
           new_order <- c(seq_len(i-1), nfactor, i:(nfactor-1))
-          fitn <- flash_factors_reorder(fitn, new_order)
+          fitn <- gfa_factors_reorder(fitn, new_order)
         }
         if(fitn$elbo > fit$elbo){
           message(paste0("Replacing factor ", i , " with single trait factor"))
@@ -67,7 +67,7 @@ gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix 
         new_order <- (1:num_est)
         new_order <- new_order[!new_order %in% new_single_fixed_ix]
         new_order <- c(new_order, new_single_fixed_ix, error_ix)
-        fit <- flash_factors_reorder(fit, new_order)
+        fit <- gfa_factors_reorder(fit, new_order)
         num_single_fixed <- num_single_fixed + length(new_single_fixed_ix)
       }else{
         done <- TRUE

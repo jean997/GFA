@@ -49,7 +49,7 @@ add_single_trait_factor_prewrapup <- function(fit, params, num_single_fixed, num
   new_order <- c(est_ix, single_ix, new_single_ix, error_ix )
   num_single_fixed <- num_single_fixed + length(ix)
 
-  fitn <- flash_factors_reorder(fitn, new_order)
+  fitn <- gfa_factors_reorder(fitn, new_order)
 
   fitn <- gfa_nullcheck(fitn, num_single_fixed = num_single_fixed, num_error_fixed = num_error_fixed)
 
