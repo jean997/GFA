@@ -70,7 +70,9 @@ We recommend using the Z_hat/N option if sample sizes are available.
 The params list includes the following elements which can be modified.
 Most users will not need to modify any of these, except possibly `max_iter`.
 
-kmax: Maximum number of factors. Defaults to twice the number of traits
+kmax: Maximum number of factors added by the greedy search. Defaults to twice the number of traits.
+If kmax = 0, no factors are added by the greedy search. The fit then contains only the factors in F_init
+(if supplied), single-trait factors (if single_check = TRUE) and the fixed factors for R.
 
 cond_num: Maximum allowable condition number for R. Defaults to 1000.
 

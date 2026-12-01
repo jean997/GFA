@@ -33,7 +33,9 @@
 #'The params list includes the following elements which can be modified.
 #'Most users will not need to modify any of these, except possibly `max_iter`.
 #'
-#'kmax: Maximum number of factors. Defaults to twice the number of traits
+#'kmax: Maximum number of factors added by the greedy search. Defaults to twice the number of traits.
+#'If kmax = 0, no factors are added by the greedy search. The fit then contains only the factors in F_init
+#'(if supplied), single-trait factors (if single_check = TRUE) and the fixed factors for R.
 #'
 #'cond_num: Maximum allowable condition number for R. Defaults to 1000.
 #'
@@ -156,6 +158,9 @@ gfa_fit <- function(Z_hat = NULL,
   #method <- match.arg(method)
 
   if(is.null(dat$params$kmax)) dat$params$kmax <- 2*dat$p
+  if(length(dat$params$kmax) != 1 || dat$params$kmax < 0 || dat$params$kmax != round(dat$params$kmax)){
+    stop("params$kmax must be a non-negative integer.")
+  }
 
 
   if(is.null(dat$R)){
@@ -267,8 +272,8 @@ gfa_init_FL <- function(fit, dat, noR = FALSE){
         flash_factors_fix(., kset = 1:ncol(dat$F_init), which_dim = "factors")
     }
   }
-  if(!dat$freeze_F){
-    ## Add greedy factors if not frozen
+  if(!dat$freeze_F & dat$params$kmax > 0){
+    ## Add greedy factors if not frozen (kmax = 0 means no greedy factors)
     fit <-  fit %>%
       flash_greedy(Kmax = dat$params$kmax,
                    init_fn = dat$params$init_fn,
