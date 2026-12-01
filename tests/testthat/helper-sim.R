@@ -55,3 +55,10 @@ main_fit <- function() cached("main_fit", {
   set.seed(10)
   quiet(gfa_fit(Z_hat = d$Z, N = d$N, R = d$R))
 })
+
+## Absolute tolerance check: all elements of x within tol of y
+expect_close <- function(x, y, tol, label = NULL){
+  x <- unname(as.numeric(x)); y <- unname(as.numeric(y))
+  expect_equal(length(x), length(y))
+  expect_lt(max(abs(x - y)), tol, label = label)
+}
