@@ -120,7 +120,7 @@ gfa_fit <- function(Z_hat = NULL,
       if(is.null(pop_prev)){
         stop("If supplying N_case, please also supply pop_prev")
       }
-      if(!length(N) == p  & length(N_case) == p & length(pop_prev) == p){
+      if(!(length(N) == p & length(N_case) == p & length(pop_prev) == p)){
         stop(paste0("N, N_case, and pop_prev do not all have expected length ", p))
       }
       scale <- sqrt(N)
