@@ -51,9 +51,17 @@ test_that("whitened gfa_estL_posthoc output has the same structure as the non-wh
   expect_equal(dim(phw$L_hat), dim(ph$L_hat))
   expect_equal(dim(phw$L_hat_psd), dim(ph$L_hat_psd))
   expect_equal(dim(phw$F_hat_single), dim(ph$F_hat_single))
-  ## pve has columns for multi-trait then single-trait factors, as in gfa_fit
-  expect_equal(dim(phw$gfa_pve$pve), dim(ph$gfa_pve$pve))
-  expect_equal(dim(phw$gfa_pve$pve), c(ncol(d$Z), ncol(fit$F_hat) + fit$num_single))
+  ## pve is split into multi-trait and single-trait parts, as in gfa_fit. Theta variance is fixed in
+  ## the refit and not included in genet_var, in both versions.
+  for(nm in c("pve", "pve_single", "pve_theta", "genet_var")){
+    expect_equal(NROW(phw$gfa_pve[[nm]]), NROW(ph$gfa_pve[[nm]]), label = nm)
+    expect_equal(NCOL(phw$gfa_pve[[nm]]), NCOL(ph$gfa_pve[[nm]]), label = nm)
+  }
+  expect_equal(dim(phw$gfa_pve$pve), c(ncol(d$Z), ncol(fit$F_hat)))
+  expect_equal(dim(phw$gfa_pve$pve_single), c(ncol(d$Z), fit$num_single))
+  expect_equal(unname(phw$gfa_pve$pve_theta), rep(0, ncol(d$Z)))
+  expect_equal(unname(ph$gfa_pve$pve_theta), rep(0, ncol(d$Z)))
+  expect_equal(unname(rowSums(phw$gfa_pve$pve) + rowSums(phw$gfa_pve$pve_single)), rep(1, ncol(d$Z)))
   expect_true(all(phw$gfa_pve$pve >= 0 & phw$gfa_pve$pve <= 1 + 1e-8))
   expect_equal(phw$scale, fit$scale)
 })

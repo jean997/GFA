@@ -126,8 +126,10 @@ The resulting fit object  contains the following elements:
 - `F_hat_single`: Subset of columns of `F_hat` corresponding to single-trait factors.
 - `F_hat_multi`: Columns of `F_hat` corresponding to multi-trait factors.
 - `F_hat_est`: estimated factors on the estimated (z-score) scale (usually not needed).
-- `gfa_pve`: An object containing `genet_var` and `pve`. `genet_var` is the trait heritability 
-explained by the fitted model. `pve` is the proportion of heritability for each trait (rows) explained by each factor (columns).
+- `gfa_pve`: An object containing `genet_var`, `pve`, `pve_single` and `pve_theta`. `genet_var` is the trait heritability 
+explained by the fitted model. `pve` is the proportion of heritability for each trait (rows) explained by each multi-trait factor (columns, matching `F_hat`).
+`pve_single` is the same for the single-trait factors (columns matching `F_hat_single`), and `pve_theta` is the proportion explained by the
+remaining trait-specific effects. For each trait these proportions add up to 1.
 - `scale`, `method`, `params` and `fit` are for internal use.
 
 We can plot the estimated factors using the `plot_factors` function:
@@ -366,13 +368,15 @@ If effect estimates and standard errors are supplied, the the effects in `F_hat`
 ## Percent of Heritability Explained
 
 
-The `gfa_pve` element of the GFA results object contains two elements, a vector, `genet_var` and a matrix `pve`. 
+The `gfa_pve` element of the GFA results object contains a vector, `genet_var`, a matrix `pve`, and the
+single-trait and trait-specific components `pve_single` and `pve_theta`. 
 The `genet_var` vector gives the proportion of trait variance explained by the variants that GFA was fit with
 according to the fitted model. This is an estimate of the heritability attributable to the variants in the model. 
 In most cases, this is an underestimate of the total trait heritability
 because GFA is only fit with an LD-pruned subset of variants. We don't recommend GFA as 
 an ideal heritability estimation tool. The more interesting object is `pve` which has dimension traits by 
-inferred factors and gives for each trait, the proportion of heritability explained by that factor. 
+inferred multi-trait factors and gives for each trait, the proportion of heritability explained by that factor. 
+The proportions explained by single-trait factors are in `pve_single`, with columns matching `F_hat_single`. 
 We have found that even though the model does not capture all of the total heritability, our estimates of
 proportion of heritability explained by each factor are close to the truth. 
 

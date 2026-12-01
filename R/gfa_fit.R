@@ -63,9 +63,12 @@
 #'
 #'The returned object will be a list with the following elements: F_hat (factor estimate), L_hat (loadings estimate), F_hat_single (the columns of
 #'F_hat corresponding to single trait factors), F_hat_multi (the columns of F corresponding to multi-trait factors), fit (a flashier object),
-#'scale (the scaling factor used), method (internal method type). If there are more than zero factors, the object will also include gfa_pve which
-#'includes genet_var (the total variance explained by the set of variants used in estimation) and pve which is a traits by factors matrix.
-#'The (i,j) element of pve gives the proportion of trait i hertiability explained by factor j.
+#'scale (the scaling factor used), method (internal method type). If there are more than zero multi-trait or single-trait factors,
+#'the object will also include gfa_pve which includes genet_var (the total variance explained by the set of variants used in estimation),
+#'pve, pve_single and pve_theta. pve is a traits by multi-trait factors matrix (columns matching F_hat) whose (i,j) element gives the
+#'proportion of trait i heritability explained by factor j. pve_single is a traits by single-trait factors matrix (columns matching
+#'F_hat_single), and pve_theta is the proportion of each trait's heritability explained by the trait-specific term (theta) that is not
+#'captured by a single-trait factor. For each trait, rowSums(pve) + rowSums(pve_single) + pve_theta = 1.
 #'
 #'To compute credible intervals for pve, see gfa_intervals().
 #'To compute GLS estimates of factor loadings see gfa_loadings_gls().

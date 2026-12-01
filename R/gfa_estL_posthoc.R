@@ -157,7 +157,7 @@ gfa_estL_theta_posthoc <- function(Y, fit, tol = 1e-5, include_F_var = TRUE, whi
 #'contains only the multi-trait and single-trait factors (in whitened coordinates), so `error_ix` is
 #'empty. `L_hat`, `L_hat_psd`, `F_hat`, `F_hat_single` and `gfa_pve` are on the same scales as
 #'with `whiten = FALSE`. As with `whiten = FALSE`, `gfa_pve$genet_var` does not include
-#'the trait-specific (theta) variance.
+#'the trait-specific (theta) variance, so `gfa_pve$pve_theta` is zero.
 #'@return A GFA fit object (as returned by gfa_wrapup) for Y. In addition to the usual elements,
 #'it contains L_hat_psd, the posterior standard deviations of the multi-trait loadings on the same
 #'scale as L_hat, and whiten.
@@ -216,15 +216,16 @@ gfa_estL_posthoc <- function(Y, fit, tol = 1e-5, whiten = FALSE){
               num_single = nm$n_single,
               error_ix = c(),
               scale = scale)
-  if(n_est > 0){
+  if(length(sig_ix) > 0){
     ## Same calculation as pve2: E[sum_i (L_ik F_jk)^2] on the standardized trait scale,
     ## with F fixed so E[F_jk^2] = F_jk^2. Theta variance is fixed in the refit, so it does not
     ## contribute (as with whiten = FALSE).
     EL2 <- w$L_pm^2 + w$L_psd^2
     sc2 <- if(is.null(scale)) 1 else scale^2
     sj <- t(t(EF^2)*colSums(EL2))/sc2
-    genet_var <- rowSums(sj)
-    ret$gfa_pve <- list(genet_var = genet_var, pve = sj/genet_var)
+    ret$gfa_pve <- split_pve(sj, n_est = n_est, n_single = nm$n_single, gvar_theta = rep(0, ntrait))
+  }
+  if(n_est > 0){
     ret$L_hat_psd <- L_psd_scaled[, est_ix, drop = FALSE]
   }else{
     ret$L_hat_psd <- NULL

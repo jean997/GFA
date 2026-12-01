@@ -29,10 +29,20 @@ test_that("gfa_fit output has consistent structure", {
     ## each single-trait factor is nonzero for exactly one trait
     expect_true(all(colSums(abs(fit$F_hat_single) > 1e-8) == 1))
   }
-  ## proportion of heritability explained, for multi-trait then single-trait factors
-  expect_equal(dim(fit$gfa_pve$pve), c(p, K + fit$num_single))
-  expect_true(all(fit$gfa_pve$pve >= 0 & fit$gfa_pve$pve <= 1 + 1e-8))
-  expect_true(all(rowSums(fit$gfa_pve$pve) <= 1 + 1e-8))
+  ## proportion of heritability explained, split into multi-trait, single-trait and theta parts
+  pv <- fit$gfa_pve
+  expect_equal(dim(pv$pve), c(p, K))
+  expect_equal(dim(pv$pve_single), c(p, fit$num_single))
+  expect_length(pv$pve_theta, p)
+  expect_length(pv$genet_var, p)
+  expect_equal(unname(rowSums(pv$pve) + rowSums(pv$pve_single) + pv$pve_theta), rep(1, p))
+  for(x in list(pv$pve, pv$pve_single, pv$pve_theta)){
+    expect_true(all(x >= -1e-12 & x <= 1 + 1e-8))
+  }
+  ## a single-trait factor only explains heritability of its own trait
+  if(fit$num_single > 0){
+    expect_true(all((abs(fit$F_hat_single) > 1e-8) | (pv$pve_single < 1e-8)))
+  }
   expect_equal(fit$scale, sqrt(d$N))
   expect_equal(fit$method, "fixed_factors")
 })
@@ -48,8 +58,7 @@ test_that("gfa_fit finds no shared factors when there is no shared signal", {
     fit <- quiet(gfa_fit(Z_hat = d$Z, N = d$N, R = d$R))
     if(is.null(fit$F_hat)) next
     K <- ncol(fit$F_hat)
-    pve_multi <- fit$gfa_pve$pve[, seq_len(K), drop = FALSE]
-    expect_true(all(colSums(pve_multi > 0.05) <= 1), label = paste("seed", s))
+    expect_true(all(colSums(fit$gfa_pve$pve > 0.05) <= 1), label = paste("seed", s))
   }
 })
 
@@ -91,12 +100,16 @@ test_that("kmax = 0 gives no multi-trait factors; single-trait factors only with
   fit0 <- quiet(gfa_fit(Z_hat = d$Z, N = d$N, R = d$R, params = list(kmax = 0)))
   expect_null(fit0$F_hat)
   expect_gt(fit0$num_single, 0)
+  ## pve is still reported for the single-trait factors
+  expect_equal(dim(fit0$gfa_pve$pve), c(ncol(d$Z), 0))
+  expect_equal(dim(fit0$gfa_pve$pve_single), c(ncol(d$Z), fit0$num_single))
   expect_equal(fit0$fit$n_factors, fit0$num_single + length(fit0$error_ix))
 
   set.seed(1)
   fit0n <- quiet(gfa_fit(Z_hat = d$Z, N = d$N, R = d$R, params = list(kmax = 0), single_check = FALSE))
   expect_null(fit0n$F_hat)
   expect_equal(fit0n$num_single, 0)
+  expect_null(fit0n$gfa_pve)
   expect_equal(fit0n$fit$n_factors, length(fit0n$error_ix))
 })
 

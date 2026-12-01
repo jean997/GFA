@@ -35,5 +35,5 @@ With `whiten = TRUE`, the returned `fit` element is the flash fit to the whitene
 contains only the multi-trait and single-trait factors (in whitened coordinates), so `error_ix` is
 empty. `L_hat`, `L_hat_psd`, `F_hat`, `F_hat_single` and `gfa_pve` are on the same scales as
 with `whiten = FALSE`. As with `whiten = FALSE`, `gfa_pve$genet_var` does not include
-the trait-specific (theta) variance.
+the trait-specific (theta) variance, so `gfa_pve$pve_theta` is zero.
 }
