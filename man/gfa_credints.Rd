@@ -29,7 +29,10 @@ Compute credible intervals for various estimated parameters.
 \details{
 This function will compute credible intervals for the PVE matrix, F, or L depending on the
 choice in "type". The returned object will include <type>\_lower and <type>\_upper for
-each element in type.
+each element in type. Intervals for F and L are for the multi-trait factors.
+For "pve", the returned object also includes pve_single_lower and pve_single_upper (traits by
+single-trait factors, matching F_hat_single) and pve_theta_lower and pve_theta_upper (one value per
+trait), matching the elements of gfa_pve.
 
 Please note that computing credible intervals for all elements of L can be very
 time consuming, since L is typically very large. Your needs may be better served
