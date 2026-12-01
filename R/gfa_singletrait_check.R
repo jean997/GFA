@@ -46,7 +46,6 @@ gfa_singletrait_check <- function(fit, check_thresh = 0.9, params, est_fixed_ix 
     }else{
       new_single_fixed_ix <- c()
       for(i in single_trait_index){
-        cat("Checking factor ", i, "\n")
         myfactor <- D[,i, drop = FALSE]
         myloadings <- L[, i, drop = FALSE]
         altfactor <- myfactor

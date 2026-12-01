@@ -12,7 +12,6 @@ add_single_trait_factor_prewrapup <- function(fit, params, num_single_fixed, num
   est_ix <- seq_len(n_est)
   if(num_single_fixed > 0){
     single_ix <- n_est + (1:num_single_fixed)
-    cat(single_ix, "\n")
     single_traits <- which(rowSums(fit$F_pm[,single_ix, drop = FALSE]) != 0)
     stopifnot(length(single_traits) == num_single_fixed)
     if(all(ix %in% single_traits)){
