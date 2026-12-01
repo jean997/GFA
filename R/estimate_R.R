@@ -1,40 +1,4 @@
 
-#'@title Cheater ld-score matrix. Fast but higher variance.
-#'@export
-#'@keywords internal
-R_ldsc_quick <- function(Z_hat, ldscores, weights = 1/ldscores,
-                         make_well_conditioned = TRUE, cond_num = 1e5,
-                         return_cor = TRUE){
-  M <- ncol(Z_hat)
-  stopifnot(class(ldscores) == "numeric")
-  stopifnot(length(ldscores) == nrow(Z_hat))
-  res <- expand.grid(trait1 = 1:M, trait2 = 1:M) %>%
-         filter(trait1 <= trait2)
-  vals <- map2_dbl(res$trait1, res$trait2, function(i, j){
-          zz <- Z_hat[,i]*Z_hat[,j]
-          f <- lm(zz ~ ldscores, weights = weights)
-          return(f$coefficients[1])})
-  res$value <- vals
-  res_copy <- filter(res, trait1 != trait2) %>%
-    rename(n1c = trait2, n2c = trait1) %>%
-    rename(trait1 = n1c, trait2 = n2c)
-
-  cov_mat <- bind_rows(res, res_copy)  %>%
-    reshape2::dcast(trait1 ~ trait2, value.var = "value")
-  Re <- as.matrix(cov_mat[,-1])
-
-
-  if(make_well_conditioned){
-    Re <- condition(Re, cond_num)
-  }
-
-  if(return_cor){
-    Re <- cov2cor(Re)
-  }
-
-  return(Re)
-}
-
 #'@title Calculate matrix of error correlations using LD-score regression.
 #'@param Z_hat matrix of z-scores
 #'@param ldscores vector of ldscores

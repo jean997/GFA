@@ -83,9 +83,8 @@ check_R <- function(R, p, params, tol = 1e-8){
 
   vals <- eigen(R, only.values = TRUE)$values
   if(!all(vals >= -1*tol)){
-    stop(paste0(deparse(substitute(R)), " is not positive definite. Project
-                to the nearest wellconditioned positive definite matrix using
-                condition(R)\n"))
+    stop(paste0(deparse(substitute(R)), " is not positive definite. Project to the nearest well conditioned ",
+                "positive definite matrix using Matrix::nearPD(.., posd.tol = 1/condnum).\n"))
   }
   if(max(vals)/min(vals) > params$cond_num){
 
