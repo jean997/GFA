@@ -123,9 +123,7 @@ ldsc_rg <- function(ld_score, ld_size, z1, z2, sample_size_1, sample_size_2,
       ind_blocks <- split(seq_along(blocks), blocks)
       h_blocks <- M / lengths(ind_blocks)
 
-      bigparallelr::register_parallel(ncores)
-
-      delete_values <- foreach(ind_rm = c(list(NULL), ind_blocks), .combine = "cbind") %dopar% {
+      delete_values <- jackknife_apply(c(list(NULL), ind_blocks), ncores, function(ind_rm){
         keep <- which(!seq_along(ld_score) %in% ind_rm)
         ldsc_rg(ld_score = ld_score[keep],
                             ld_size,
@@ -141,7 +139,7 @@ ldsc_rg <- function(ld_score, ld_size, z1, z2, sample_size_1, sample_size_2,
                             step1_chisq_max = step1_chisq_max,
                             chi2_thr2 = chi2_thr2,
                             ncores = 1)
-      }
+      })
       estim <- delete_values[, 1]
 
       # https://doi.org/10.1023/A:1008800423698

@@ -44,7 +44,8 @@ plot_factors_bars <- function(x, trait_names, factor_names, trait_order, which_f
   trait_order <- trait_order[trait_order %in% X$name]
   X <- mutate(X, name = factor(name, levels = trait_order))
   plt <- X %>%
-    pivot_longer(names_to = "factor", values_to = "value", cols =  all_of(factor_names[which_factors])) %>%
+    reshape2::melt(id.vars = "name", measure.vars = factor_names[which_factors],
+                   variable.name = "factor", value.name = "value") %>%
     ggplot(.) +
     geom_bar(aes(x = name, y  = value), stat = "identity") +
     theme_bw() +

@@ -187,3 +187,17 @@ gfa_factors_reorder <- function(fit, kset){
   }
   return(fit)
 }
+
+## Apply fun to each element of index_list (the full data and each deleted jackknife block) and
+## column-bind the results. Uses forked processes via parallel::mclapply when ncores > 1
+## (on Windows mclapply only supports ncores = 1, so it runs serially there).
+jackknife_apply <- function(index_list, ncores, fun){
+  if(ncores > 1 && .Platform$OS.type != "windows"){
+    res <- parallel::mclapply(index_list, fun, mc.cores = ncores)
+    err <- vapply(res, inherits, logical(1), what = "try-error")
+    if(any(err)) stop(res[[which(err)[1]]])
+  }else{
+    res <- lapply(index_list, fun)
+  }
+  do.call(cbind, res)
+}
