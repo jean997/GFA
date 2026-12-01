@@ -165,7 +165,7 @@ ldsc_rg <- function(ld_score, ld_size, z1, z2, sample_size_1, sample_size_2,
                h2_1     = h21_J,
                h2_1_se  = sqrt(mean(( h21_pseudovalues -  h21_J)^2 / (h_blocks - 1))),
                h2_2     = h22_J,
-               h2_2_se  = sqrt(mean(( h21_pseudovalues -  h22_J)^2 / (h_blocks - 1))),
+               h2_2_se  = sqrt(mean(( h22_pseudovalues -  h22_J)^2 / (h_blocks - 1))),
                gencorr    = gencorr_J,
                gencorr_se  = sqrt(mean(( gencorr_pseudovalues -  gencorr_J)^2 / (h_blocks - 1))))
   }

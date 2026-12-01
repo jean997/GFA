@@ -25,15 +25,18 @@ R_ldsc <- function(Z_hat,
                    comparisons = NULL){
   M <- ncol(Z_hat)
   J <- nrow(Z_hat)
-  stopifnot(class(ldscores) == "numeric")
+  stopifnot(is.numeric(ldscores) & is.null(dim(ldscores)))
   stopifnot(length(ldscores) == J)
-  if("matrix" %in% class(N)){
+  if(is.matrix(N)){
     stopifnot(nrow(N) == J & identical(colnames(N),colnames(Z_hat)))
-  }else if(class(N) == "numeric"){
+  }else if(is.numeric(N)){
     stopifnot(length(N)== M)
     N <- matrix(rep(N, each = J), nrow = J)
     colnames(N) <- colnames(Z_hat)
+  }else{
+    stop("N must be a numeric vector with one value per trait or a numeric matrix the same size as Z_hat.")
   }
+  storage.mode(N) <- "double" # avoid integer overflow in products of sample sizes
 
   if(!is.null(colnames(Z_hat))){
     trait_names <- colnames(Z_hat)

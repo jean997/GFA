@@ -78,16 +78,16 @@ gwas_format <- function(X, snp, beta_hat, se, A1, A2,
 
   X <- X %>%
       select(all_of(keep_cols))%>%
-      rename(snp = snp,
-            beta_hat =beta_hat,
-            se = se,
-            A1 = A1,
-            A2 = A2,
-            chrom = chrom,
-            pos = pos,
-            p_value = p_value,
-            sample_size = sample_size,
-            allele_freq = allele_freq) %>%
+      rename(all_of(c(snp = snp,
+                      beta_hat = beta_hat,
+                      se = se,
+                      A1 = A1,
+                      A2 = A2,
+                      chrom = chrom,
+                      pos = pos,
+                      p_value = p_value,
+                      sample_size = sample_size,
+                      allele_freq = allele_freq))) %>%
       mutate(A1 = toupper(A1),
              A2 = toupper(A2))
 
@@ -106,9 +106,9 @@ gwas_format <- function(X, snp, beta_hat, se, A1, A2,
   illegal_vars <- X %>%
                   filter((!A1 %in% c("A", "C", "T", "G") | !A2 %in% c("A", "C", "T", "G") )) %>%
                   select(snp)
-  if(length(illegal_vars) > 0){
+  if(nrow(illegal_vars) > 0){
     X <- X %>% filter(!snp %in% illegal_vars$snp)
-    cat("Removing ", length(illegal_vars), " variants with illegal alleles leaving ", nrow(X), "variants.\n")
+    cat("Removing ", nrow(illegal_vars), " variants with illegal alleles leaving ", nrow(X), "variants.\n")
   }else{
     cat("No variants have illegal alleles.\n")
   }
@@ -122,7 +122,7 @@ gwas_format <- function(X, snp, beta_hat, se, A1, A2,
   setDT(X)
   
   cat("Flipping strand and effect allele so A1 is always A\n")
-  align_beta(X)
+  align_beta(X, af_col = "allele_freq")
 
   # data table syntax
   X <- X[, .(chrom, pos, snp, A1, A2, beta_hat, se, p_value, sample_size, allele_freq)]

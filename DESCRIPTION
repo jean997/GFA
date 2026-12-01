@@ -1,6 +1,6 @@
 Package: GFA
 Title: Genetic Factor Analysis (GFA)
-Version: 1.0.0.0512
+Version: 1.0.0.0513
 Date: 2026-12-01
 Authors@R: 
     person(given = "Jean",
@@ -22,7 +22,8 @@ Imports:
   purrr, 
   lpSolve,
   ggplot2,
-  data.table
+  data.table,
+  parallel
 Suggests: 
   rmarkdown,
   knitr,

@@ -1,4 +1,7 @@
 gfa_one_sample_from_prior <- function(gfa_obj){
+  if(!requireNamespace("GWASBrewer", quietly = TRUE)){
+    stop("gfa_one_sample_from_prior requires the GWASBrewer package (remotes::install_github(\"jean997/GWASBrewer\")).")
+  }
   n <- nrow(gfa_obj$fit$L_pm)
   p <- nrow(gfa_obj$fit$F_pm)
   k <- ncol(gfa_obj$fit$L_pm)
@@ -36,14 +39,16 @@ gfa_one_sample_from_prior <- function(gfa_obj){
 
   s_error <- 1/sqrt(flash_fit_get_fixed_tau(gfa_obj$fit$flash_fit)) ## s for last e.v.
   s <- 1/sqrt(flash_fit_get_tau(gfa_obj$fit$flash_fit)) # total s for last e.v. plus theta
-  s_theta <- sqrt(s^2 - s_error^2)
   stopifnot(length(s) == p)
+  s_theta <- sqrt(pmax(s^2 - s_error^2, 0))
 
   # sample theta
   theta <- Reduce(cbind, lapply(s_theta, function(mysd){ rnorm(n = n, sd = mysd, mean = 0)}))
 
-  # sample etilde
-  etilde <- Reduce(cbind, lapply(s_error, function(mysd){ rnorm(n = n, sd = mysd, mean = 0)}))
+  # sample etilde: independent for each variant and trait. s_error is a single value when the
+  # fixed part of the residual variance is the same for all traits.
+  s_error <- rep_len(s_error, p)
+  etilde <- matrix(rnorm(n = n*p, mean = 0, sd = rep(s_error, each = n)), nrow = n, ncol = p)
 
   Y <- Lmat %*% t(Fmat) + theta + etilde
   colnames(Y) <- NULL
