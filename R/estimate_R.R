@@ -192,42 +192,78 @@ make_symm_matrix <- function(x, row_name, col_name, value_name,
 #'@title Calculate matrix of error correlations using p-value threshold method.
 #'@param B_hat Matrix of effect size estimates
 #'@param S_hat Matrix of standard errors
-#'@param p_val_thresh P-value threshold
+#'@param p_val_thresh P-value threshold. Variants with p-value greater than p_val_thresh are treated as null.
 #'@param return_cor Return matrix as correlation matrix (apply cov2cor), recommended
-#'@param max_well_conditioned Project matrix to nearest well conditioned positive definite
+#'@param make_well_conditioned Project matrix to nearest well conditioned positive definite
 #'matrix using Matrix::nearPD
 #'@param cond_num Condition number if using make_well_conditioned
-#'@return A traits by traits matrix of nuisance correlations.
+#'@param correct_truncation If TRUE (default), account for selecting variants with p-values above the
+#'threshold when estimating correlations and variances (see Details). If FALSE, use the sample correlation
+#'of the selected z-scores.
+#'@details Variants with p-value above p_val_thresh are assumed to have no true effect, so their z-scores
+#'(B_hat/S_hat) reflect only estimation error. Only these variants are used: for each trait, variants
+#'with |z| < c where c = qnorm(1 - p_val_thresh/2), and for each pair of traits, variants with
+#'|z| < c for both traits.
+#'
+#'Selecting on |z| < c makes the selected z-scores look less variable and less correlated than the
+#'errors really are. With correct_truncation = TRUE, the z-scores of null variants for a pair of traits are
+#'modeled as bivariate normal with mean zero, standard deviations s_1, s_2 and correlation r, truncated to
+#'the square |z_1| < c, |z_2| < c. Each s_j is estimated by maximum likelihood under the univariate
+#'truncated normal model using the variants with |z_j| < c, and each r by maximum likelihood under the
+#'truncated bivariate normal model with s_1 and s_2 fixed. With return_cor = FALSE, the returned
+#'covariance matrix has s_j^2 on the diagonal.
+#'
+#'With correct_truncation = FALSE, the diagonal of the covariance matrix is 1 and the
+#'off-diagonal elements are the sample correlations of the selected z-scores.
+#'@return A traits by traits matrix of nuisance correlations (or covariances, if return_cor = FALSE).
 #'@export
 R_pt <- function(B_hat, S_hat, p_val_thresh = 0.05, return_cor = TRUE,
-                 make_well_conditioned = TRUE, cond_num = 1e5){
+                 make_well_conditioned = TRUE, cond_num = 1e5,
+                 correct_truncation = TRUE){
   ntrait <- ncol(B_hat)
   nvar <- nrow(B_hat)
   stopifnot(nrow(S_hat) == nvar & ncol(S_hat)==ntrait)
-
-  keep <- 2*pnorm(-abs(B_hat/S_hat)) > p_val_thresh
+  if(!(length(p_val_thresh) == 1 && p_val_thresh > 0 && p_val_thresh < 1)){
+    stop("p_val_thresh must be a single number between 0 and 1.")
+  }
 
   A <- B_hat/S_hat
+  c_thresh <- qnorm(1 - p_val_thresh/2)
+  keep <- abs(A) < c_thresh
+  keep[is.na(keep)] <- FALSE
 
-  R_df <- expand.grid(T1 = seq(ntrait), T2 = seq(ntrait)) %>%
-    filter(T1 <= T2)
-  r <- map2_dbl(R_df$T1, R_df$T2, function(i, j){
-    if(i == j) return(1)
-    ix <- which(keep[,i]==TRUE & keep[,j]==TRUE)
-    cor(A[ix,i], A[ix,j])
-  } )
-  R_df$r <-r
-  R <- reshape2::acast(R_df, T1~T2, value.var = "r")
-  R_lower <- reshape2::acast(R_df, T2~T1, value.var = "r")
-  R[lower.tri(R)] <- R_lower[lower.tri(R)]
+  if(correct_truncation){
+    s <- sapply(seq(ntrait), function(j){
+      trunc_norm_sd(A[keep[, j], j], c_thresh)
+    })
+  }else{
+    s <- rep(1, ntrait)
+  }
+
+  R <- diag(ntrait)
+  for(i in seq_len(ntrait - 1)){
+    for(j in (i + 1):ntrait){
+      ix <- which(keep[, i] & keep[, j])
+      if(length(ix) < 3){
+        stop("Fewer than 3 variants have p-values above p_val_thresh for both trait ", i, " and trait ", j, ".")
+      }
+      if(correct_truncation){
+        r <- trunc_bvn_cor(A[ix, i]/s[i], A[ix, j]/s[j], c_thresh/s[i], c_thresh/s[j])
+      }else{
+        r <- cor(A[ix, i], A[ix, j])
+      }
+      R[i, j] <- R[j, i] <- r
+    }
+  }
+  R <- R*outer(s, s) # covariance matrix
+  dimnames(R) <- list(colnames(B_hat), colnames(B_hat))
 
   if(make_well_conditioned & !return_cor){
-    #R <- condition(R, cond_num)
     R <- Matrix::nearPD(R, corr = FALSE, keepDiag = TRUE,
                          posd.tol = 1/cond_num)$mat
     R <- as.matrix(R)
   }else if(make_well_conditioned){
-    R <- Matrix::nearPD(R, corr = TRUE,
+    R <- Matrix::nearPD(cov2cor(R), corr = TRUE,
                          posd.tol = 1/cond_num)$mat
     R <- as.matrix(R)
   }else if(return_cor){
@@ -236,3 +272,35 @@ R_pt <- function(B_hat, S_hat, p_val_thresh = 0.05, return_cor = TRUE,
   return(R)
 }
 
+## Maximum likelihood estimate of s for x ~ N(0, s^2) truncated to |x| < c.
+trunc_norm_sd <- function(x, c){
+  n <- length(x)
+  if(n < 3) stop("Fewer than 3 variants have p-values above p_val_thresh for some trait.")
+  sxx <- sum(x^2)
+  negll <- function(log_s){
+    s <- exp(log_s)
+    n*log(s) + sxx/(2*s^2) + n*log(2*pnorm(c/s) - 1)
+  }
+  ## x^2 < c^2 for all observations, so the MLE is bounded; search a wide range on the log scale
+  exp(optimize(negll, interval = log(c(0.05, 20)))$minimum)
+}
+
+## P(|U| < a1, |V| < a2) for (U, V) standard bivariate normal with correlation r
+bvn_square_prob <- function(r, a1, a2){
+  sd_c <- sqrt(1 - r^2)
+  integrate(function(t){
+    dnorm(t)*(pnorm((a2 - r*t)/sd_c) - pnorm((-a2 - r*t)/sd_c))
+  }, lower = -a1, upper = a1, rel.tol = 1e-10)$value
+}
+
+## Maximum likelihood estimate of the correlation r for (u, v) standard bivariate normal with
+## correlation r, truncated to |u| < a1, |v| < a2.
+trunc_bvn_cor <- function(u, v, a1, a2){
+  n <- length(u)
+  suu <- sum(u^2); svv <- sum(v^2); suv <- sum(u*v)
+  negll <- function(r){
+    q <- 1 - r^2
+    n*0.5*log(q) + (suu - 2*r*suv + svv)/(2*q) + n*log(bvn_square_prob(r, a1, a2))
+  }
+  optimize(negll, interval = c(-0.999, 0.999), tol = 1e-8)$minimum
+}
