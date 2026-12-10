@@ -121,6 +121,15 @@ test_that("gfa_nullcheck removes zero factors and updates the counts for each ro
   expect_equal(nc$n_error, 0)
   expect_equal(nc$fit$n_factors, 1)
 
+  ## the same fixed factor, declared as an error factor, is kept: error factors represent R
+  ## (this factor was zeroed by the backfit, so gfa_nullcheck warns)
+  expect_warning(nc_err <- quiet(gfa_nullcheck(fl, num_single_fixed = 0, num_error_fixed = 1)),
+                 "error factors")
+  expect_equal(nc_err$n_est, 1)
+  expect_equal(nc_err$n_error, 1)
+  expect_equal(nc_err$fit$n_factors, 2)
+  expect_equal(nc_err$fit$F_pm[, 2], fl$F_pm[, 2])
+
   ## nothing to remove in a finished GFA fit
   fit <- main_fit()
   nc2 <- quiet(gfa_nullcheck(fit$fit, num_single_fixed = fit$num_single, num_error_fixed = length(fit$error_ix)))
