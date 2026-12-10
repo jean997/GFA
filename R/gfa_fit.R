@@ -297,14 +297,18 @@ gfa_postfit <- function(fit, method, scale, params, single_check = TRUE,
                         F_fixed = NULL, n_single = 0, n_error = NULL){
   has_fixed <- !is.null(F_fixed)
   if(is.null(n_error)){
+    ## Fresh fit: every fixed factor other than the F_fixed factors is an error factor.
     stopifnot(n_single == 0)
-    fit <- flash_nullcheck(fit, tol = 0, remove = TRUE)
+    n_fixed <- length(my_flash_get_fixed_idx(fit)$factors)
+    n_error <- n_fixed - length(get_fixed_init_idx(fit, F_fixed, has_fixed))
+    tol <- 0
   }else{
-    ## role-aware removal of zero factors
-    nc <- gfa_nullcheck(fit, num_single_fixed = n_single, num_error_fixed = n_error)
-    fit <- nc$fit
-    n_single <- nc$n_single
+    tol <- NULL
   }
+  ## role-aware removal of zero factors. Error factors (which represent R) are never removed.
+  nc <- gfa_nullcheck(fit, num_single_fixed = n_single, num_error_fixed = n_error, tol = tol)
+  fit <- nc$fit
+  n_single <- nc$n_single
   fit <- gfa_duplicate_check(fit,
                              dim = 2,
                              check_thresh = params$duplicate_check_thresh,
