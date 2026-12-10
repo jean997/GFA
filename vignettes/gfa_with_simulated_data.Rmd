@@ -2,9 +2,9 @@
 title: "Running GFA with Simulated Data"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{GFA with Simulated Data}
+  %\VignetteIndexEntry{Running GFA with Simulated Data}
   %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{imputenc}
+  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
