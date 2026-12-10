@@ -126,14 +126,16 @@ The resulting fit object  contains the following elements:
 - `F_hat_single`: Subset of columns of `F_hat` corresponding to single-trait factors.
 - `F_hat_multi`: Columns of `F_hat` corresponding to multi-trait factors.
 - `F_hat_est`: estimated factors on the estimated (z-score) scale (usually not needed).
-- `gfa_pve`: An object containing `genet_var` and `pve`. `genet_var` is the trait heritability 
-explained by the fitted model. `pve` is the proportion of heritability for each trait (rows) explained by each factor (columns).
+- `gfa_pve`: An object containing `genet_var`, `pve`, `pve_single` and `pve_theta`. `genet_var` is the trait heritability 
+explained by the fitted model. `pve` is the proportion of heritability for each trait (rows) explained by each multi-trait factor (columns, matching `F_hat`).
+`pve_single` is the same for the single-trait factors (columns matching `F_hat_single`), and `pve_theta` is the proportion explained by the
+remaining trait-specific effects. For each trait these proportions add up to 1.
 - `scale`, `method`, `params` and `fit` are for internal use.
 
 We can plot the estimated factors using the `plot_factors` function:
 ```{r}
 fit_toy$F_hat %>%
-    plot_factors(., col_names = c("EF1", "EF2", "EF3")) +
+    plot_factors(., col_names = c("EF1", "EF2")) +
   scale_fill_gradient2(low = viridis(3)[1], high = viridis(3)[2], name = "Normalized\nEffect") +
   xlab("Factor") +
   ylab("Trait") +
@@ -144,7 +146,7 @@ fit_toy$F_hat %>%
            axis.ticks = element_blank())
 ```
 
-The factors capture the truth quite well. Note that our estimated factors are in a different order than the original. It is important to keep in mind that the ordering of the factors is arbitrary. The sign of each column is also arbitrary.  We also have a third factor that effects (almost) only trait 2. This captures direct effects on trait 2 that are not mediated by the factors. For convenience, GFA will try to identify these single trait factors and separate them, dividing `F_hat` into `F_single` and `F_multi` as described above. GFA is not restricted to produce a number of factors equal to the number of traits. This occurs in this example by coincidence.
+The factors capture the truth quite well. Note that our estimated factors are in a different order than the original. It is important to keep in mind that the ordering of the factors is arbitrary. The sign of each column is also arbitrary. 
 
 For comparison we can try svd applied to z-scores for the most significant variants which decomposes $\hat{Z}$ as $UDV^\top$ . Here the equivalent estimate to our factors estimate is $V$. Note that it is always best to run GFA on all variants or an LD-pruned subset and not on the most significant.
 
@@ -323,7 +325,7 @@ For example, we can first compare the true factor structure to our first GFA est
 min_norm(f_true = dat2$F_mat, f_hat = fit1$F_hat)
 ```
 
-Looking at the frobenious norm values, we can see that all GFA estimates that included the nuisance correlation were very similar.
+Looking at the frobenious norm values, we can see that all GFA estimates that included the nuisance correlation were very similar, though using the p-thresholding nuisance matrix is a little worse than using the LDSC matrix.
 ```{r}
 min_norm(f_true = dat2$F_mat, f_hat = fit1$F_hat)$frob_n
 min_norm(f_true = dat2$F_mat, f_hat = fit2$F_hat)$frob_n
@@ -338,14 +340,14 @@ min_norm(f_true = dat2$F_mat, f_hat = fit0$F_hat)
 
 Plotting the factors estimated with and without the correction for overlapping samples, shows that the factor structure of the extra factors mimics the structure of the environmental correlation. We can also see that some of the matching factors estimated in `fit0` are contaminated with some of the structure of the environmental correlation. Here we plot only the multi-trait factors.
 ```{r}
-p0 <- fit0$F_hat_multi %>% 
+p0 <- fit0$F_hat %>% 
   plot_factors(.) +
   scale_fill_gradient2(low = viridis(3)[1], high = viridis(3)[2]) +
   xlab("Factor") +
   ylab("Trait") +
   ggtitle("Without Sample Overlap Correction") 
 
-p1 <- fit1$F_hat_multi %>% 
+p1 <- fit1$F_hat %>% 
   plot_factors(.) +
   scale_fill_gradient2(low = viridis(3)[1], high = viridis(3)[2]) +
   xlab("Factor") +
@@ -366,13 +368,15 @@ If effect estimates and standard errors are supplied, the the effects in `F_hat`
 ## Percent of Heritability Explained
 
 
-The `gfa_pve` element of the GFA results object contains two elements, a vector, `genet_var` and a matrix `pve`. 
+The `gfa_pve` element of the GFA results object contains a vector, `genet_var`, a matrix `pve`, and the
+single-trait and trait-specific components `pve_single` and `pve_theta`. 
 The `genet_var` vector gives the proportion of trait variance explained by the variants that GFA was fit with
 according to the fitted model. This is an estimate of the heritability attributable to the variants in the model. 
 In most cases, this is an underestimate of the total trait heritability
 because GFA is only fit with an LD-pruned subset of variants. We don't recommend GFA as 
 an ideal heritability estimation tool. The more interesting object is `pve` which has dimension traits by 
-inferred factors and gives for each trait, the proportion of heritability explained by that factor. 
+inferred multi-trait factors and gives for each trait, the proportion of heritability explained by that factor. 
+The proportions explained by single-trait factors are in `pve_single`, with columns matching `F_hat_single`. 
 We have found that even though the model does not capture all of the total heritability, our estimates of
 proportion of heritability explained by each factor are close to the truth. 
 

@@ -83,9 +83,8 @@ check_R <- function(R, p, params, tol = 1e-8){
 
   vals <- eigen(R, only.values = TRUE)$values
   if(!all(vals >= -1*tol)){
-    stop(paste0(deparse(substitute(R)), " is not positive definite. Project
-                to the nearest wellconditioned positive definite matrix using
-                condition(R)\n"))
+    stop(paste0(deparse(substitute(R)), " is not positive definite. Project to the nearest well conditioned ",
+                "positive definite matrix using Matrix::nearPD(.., posd.tol = 1/condnum).\n"))
   }
   if(max(vals)/min(vals) > params$cond_num){
 
@@ -120,4 +119,85 @@ check_args_znbs <- function(is_null_Z, is_null_N, is_null_B, is_null_S){
   if(!is_null_Z & is_null_N){
     warning("Assuming equal sample sizes (factors will be returned on z-score scale.")
   }
+}
+
+my_flash_get_fixed_idx <- function(fl){
+  if(!inherits(fl, "flash")){
+    stop("fl should have class flash.\n")
+  }
+
+  fix_dim <- fl[["flash_fit"]][["fix.dim"]]
+  fix_idx <- fl[["flash_fit"]][["fix.idx"]]
+
+  if(length(fix_dim) == 0){
+    return(list("factors" = NULL,
+                "loadings" = NULL))
+  }
+
+  idx_length <- sapply(fix_idx, length)
+  if(all(idx_length == 0)){
+    return(list("factors" = NULL,
+         "loadings" = NULL))
+  }
+  fixed1 <- sapply(fix_dim, function(x){
+    if(is.null(x)) return(FALSE)
+    if(x == 1) return(TRUE)
+    return(FALSE)})
+  fixed_ix1 <- which(fixed1 == TRUE & idx_length > 0)
+  if(length(fixed_ix1) == 0){
+    fixed_ix1 <- NULL
+  }
+  fixed2 <- sapply(fix_dim, function(x){
+    if(is.null(x)) return(FALSE)
+    if(x == 2) return(TRUE)
+    return(FALSE)})
+  fixed_ix2 <- which(fixed2 == TRUE & idx_length > 0)
+  if(length(fixed_ix2) == 0){
+    fixed_ix2 <- NULL
+  }
+
+
+  return(list("factors" = fixed_ix2,
+              "loadings" = fixed_ix1))
+}
+
+
+## Indices of factors whose F is fixed at a column of F_init (supplied with fix_F or freeze_F).
+## These are estimated (multi-trait) factors, unlike the other fixed factors
+## (single-trait and error factors). Columns are matched up to scale.
+get_fixed_init_idx <- function(fit, F_init, fix_F){
+  if(is.null(F_init) || !fix_F) return(integer(0))
+  fix_ix <- my_flash_get_fixed_idx(fit)$factors
+  if(length(fix_ix) == 0) return(integer(0))
+  A <- norm_cols(fit$F_pm[, fix_ix, drop = FALSE])$A
+  B <- norm_cols(F_init)$A
+  is_init <- rowSums(abs(crossprod(A, B)) > 1 - 1e-8) > 0
+  return(fix_ix[is_init])
+}
+
+## flash_factors_reorder (flashier 1.0.60) drops the "lowrank" class from EF and EF2,
+## which makes a later flash_backfit fail ("non-numeric argument to binary operator").
+## Reorder and restore the class.
+gfa_factors_reorder <- function(fit, kset){
+  fit <- flash_factors_reorder(fit, kset)
+  for(nm in c("EF", "EF2")){
+    if(!inherits(fit$flash_fit[[nm]], "lowrank")){
+      class(fit$flash_fit[[nm]]) <- c("lowrank", class(fit$flash_fit[[nm]]))
+    }
+  }
+  return(fit)
+}
+
+## Apply fun to each element of index_list (the full data and each deleted jackknife block) and
+## column-bind the results. Uses forked processes via parallel::mclapply when ncores > 1
+## (on Windows mclapply only supports ncores = 1, so it runs serially there).
+jackknife_apply <- function(index_list, ncores, fun){
+  if(ncores > 1 && .Platform$OS.type != "windows"){
+    res <- parallel::mclapply(index_list, fun, mc.cores = ncores)
+    err <- vapply(res, inherits, logical(1), what = "try-error")
+    if(any(err)) stop(res[[which(err)[1]]])
+  }else{
+    res <- lapply(index_list, fun)
+  }
+  do.call(cbind, res)
 }

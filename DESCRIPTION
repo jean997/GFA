@@ -1,7 +1,7 @@
 Package: GFA
 Title: Genetic Factor Analysis (GFA)
-Version: 1.0.0.0470
-Date: 2026-07-23
+Version: 1.0.0.0517
+Date: 2026-12-01
 Authors@R: 
     person(given = "Jean",
            family = "Morrison",
@@ -22,10 +22,13 @@ Imports:
   purrr, 
   lpSolve,
   ggplot2,
-  data.table
+  data.table,
+  parallel
 Suggests: 
   rmarkdown,
-  knitr
+  knitr,
+  testthat (>= 3.0.0),
+  MASS
 Remotes:
   willwerscheid/flashier,
   stephenslab/ebnm
@@ -33,3 +36,4 @@ VignetteBuilder: knitr
 Depends: 
     R (>= 2.10)
 URL: https://jean997.github.io/GFA/
+Config/testthat/edition: 3
