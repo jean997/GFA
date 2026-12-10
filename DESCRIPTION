@@ -1,6 +1,6 @@
 Package: GFA
 Title: Genetic Factor Analysis (GFA)
-Version: 1.0.0.0526
+Version: 1.0.0.0528
 Date: 2026-12-10
 Authors@R: 
     person(given = "Jean",
@@ -28,10 +28,13 @@ Suggests:
   rmarkdown,
   knitr,
   testthat (>= 3.0.0),
-  MASS
+  MASS,
+  GWASBrewer,
+  viridis
 Remotes:
   willwerscheid/flashier,
-  stephenslab/ebnm
+  stephenslab/ebnm,
+  jean997/GWASBrewer
 VignetteBuilder: knitr
 Depends: 
     R (>= 2.10)
