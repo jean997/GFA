@@ -1,0 +1,9 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  gfa_with_simulated_data: gfa_with_simulated_data.html
+last_built: 2026-12-10T18:07Z
+urls:
+  reference: https://jean997.github.io/GFA/reference
+  article: https://jean997.github.io/GFA/articles
