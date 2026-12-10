@@ -160,16 +160,14 @@ snp_ldsc <- function(ld_score, ld_size, chi2, sample_size,
     ind_blocks <- split(seq_along(blocks), blocks)
     h_blocks <- M / lengths(ind_blocks)
 
-    bigparallelr::register_parallel(ncores)
-
-    s1i <- NULL
-    delete_values <- foreach(ind_rm = c(list(NULL), ind_blocks), .combine = "cbind") %dopar% {
+    delete_values <- jackknife_apply(c(list(NULL), ind_blocks), ncores, function(ind_rm){
+      s1i <- NULL
       keep <- which(!seq_along(ld_score) %in% ind_rm)
       if(!is.null(step1_index)) s1i <- which(keep %in% step1_index)
       snp_ldsc(ld_score[keep], ld_size, chi2[keep], sample_size[keep],
                NULL, intercept, chi2_thr1, chi2_thr2,
                1, s1i, type, w0[keep])
-    }
+    })
     estim <- delete_values[, 1]
 
     # https://doi.org/10.1023/A:1008800423698

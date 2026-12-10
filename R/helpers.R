@@ -83,9 +83,8 @@ check_R <- function(R, p, params, tol = 1e-8){
 
   vals <- eigen(R, only.values = TRUE)$values
   if(!all(vals >= -1*tol)){
-    stop(paste0(deparse(substitute(R)), " is not positive definite. Project
-                to the nearest wellconditioned positive definite matrix using
-                condition(R)\n"))
+    stop(paste0(deparse(substitute(R)), " is not positive definite. Project to the nearest well conditioned ",
+                "positive definite matrix using Matrix::nearPD(.., posd.tol = 1/condnum).\n"))
   }
   if(max(vals)/min(vals) > params$cond_num){
 
@@ -160,4 +159,45 @@ my_flash_get_fixed_idx <- function(fl){
 
   return(list("factors" = fixed_ix2,
               "loadings" = fixed_ix1))
+}
+
+
+## Indices of factors whose F is fixed at a column of F_init (supplied with fix_F or freeze_F).
+## These are estimated (multi-trait) factors, unlike the other fixed factors
+## (single-trait and error factors). Columns are matched up to scale.
+get_fixed_init_idx <- function(fit, F_init, fix_F){
+  if(is.null(F_init) || !fix_F) return(integer(0))
+  fix_ix <- my_flash_get_fixed_idx(fit)$factors
+  if(length(fix_ix) == 0) return(integer(0))
+  A <- norm_cols(fit$F_pm[, fix_ix, drop = FALSE])$A
+  B <- norm_cols(F_init)$A
+  is_init <- rowSums(abs(crossprod(A, B)) > 1 - 1e-8) > 0
+  return(fix_ix[is_init])
+}
+
+## flash_factors_reorder (flashier 1.0.60) drops the "lowrank" class from EF and EF2,
+## which makes a later flash_backfit fail ("non-numeric argument to binary operator").
+## Reorder and restore the class.
+gfa_factors_reorder <- function(fit, kset){
+  fit <- flash_factors_reorder(fit, kset)
+  for(nm in c("EF", "EF2")){
+    if(!inherits(fit$flash_fit[[nm]], "lowrank")){
+      class(fit$flash_fit[[nm]]) <- c("lowrank", class(fit$flash_fit[[nm]]))
+    }
+  }
+  return(fit)
+}
+
+## Apply fun to each element of index_list (the full data and each deleted jackknife block) and
+## column-bind the results. Uses forked processes via parallel::mclapply when ncores > 1
+## (on Windows mclapply only supports ncores = 1, so it runs serially there).
+jackknife_apply <- function(index_list, ncores, fun){
+  if(ncores > 1 && .Platform$OS.type != "windows"){
+    res <- parallel::mclapply(index_list, fun, mc.cores = ncores)
+    err <- vapply(res, inherits, logical(1), what = "try-error")
+    if(any(err)) stop(res[[which(err)[1]]])
+  }else{
+    res <- lapply(index_list, fun)
+  }
+  do.call(cbind, res)
 }

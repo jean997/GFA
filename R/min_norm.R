@@ -142,7 +142,7 @@ min_norm <- function(f_true, f_hat,
   if(k > 0){
     solution$est_ix[solution$est_ix %in% hat_extra] <- NA
   }else if(k < 0){
-    solution$val[solution$tue_ix %in% true_extra] <- NA
+    solution$val[solution$true_ix %in% true_extra] <- NA
     solution$true_ix[solution$true_ix %in% true_extra] <- NA
   }
   solution$true_ix <- true_ix[solution$true_ix]

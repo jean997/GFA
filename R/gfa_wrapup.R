@@ -1,6 +1,10 @@
 #'@export
+## Factors are assumed to be ordered: estimated, single-trait, error.
+## n_est_fixed is the number of estimated factors with F fixed (from F_init with fix_F/freeze_F);
+## all other fixed factors are single-trait or error factors.
 gfa_wrapup <- function(fit, method, scale = NULL,
                        n_single = 0,
+                       n_est_fixed = 0,
                        nullcheck = FALSE){
 
   fix_ix <- my_flash_get_fixed_idx(fit)
@@ -8,7 +12,7 @@ gfa_wrapup <- function(fit, method, scale = NULL,
     stop("Something is wrong. Loadings are fixed.")
   }
   ntotal <- fit$n_factors
-  n_est <- ntotal - length(fix_ix$factors)
+  n_est <- ntotal - length(fix_ix$factors) + n_est_fixed
   n_error <- ntotal - n_est - n_single
 
   if(nullcheck){
@@ -62,48 +66,63 @@ gfa_wrapup <- function(fit, method, scale = NULL,
               num_single = length(single_ix),
               error_ix = error_ix,
               scale = scale)
-  if(ncol(F_hat) > 0){
+  if(n_est + n_single > 0){
     ret$gfa_pve <- pve2(ret, error_ix)
   }
   return(ret)
 }
 
+#'@title Backfit an existing GFA fit for more iterations
+#'@param gfa_fit A GFA fit produced by gfa_fit (or gfa_rebackfit).
+#'@param params List of parameters. Defaults to the parameters used for gfa_fit.
+#'@param single_check If TRUE, check for new single-trait factors after backfitting and add
+#'single-trait factors for any traits that do not have one, as in gfa_fit.
+#'@details Useful when gfa_fit stopped because it reached the maximum number of iterations. Existing
+#'single-trait, error, and fixed (F_init with fix_F/freeze_F) factors keep their roles, and the same
+#'wrap-up steps as gfa_fit are run after backfitting.
+#'@return A GFA fit object.
 #'@export
-gfa_rebackfit <- function(gfa_fit, params, single_check = TRUE, wrapup = TRUE){
-  method <- gfa_fit$fit$method
+gfa_rebackfit <- function(gfa_fit, params = gfa_fit$params, single_check = TRUE){
+  method <- gfa_fit$method
   scale <- gfa_fit$scale
-  fit <- gfa_fit$fit %>% flash_backfit(maxiter = params$max_iter,
-                               extrapolate = params$extrapolate)
+  fit <- gfa_fit$fit
+  if(is.null(method)) method <- fit$method
+
+  ## Roles of existing factors (ordered estimated, single-trait, error). A fit that stopped at
+  ## max_iter has not been wrapped up, so it has no single-trait factors and its fixed factors
+  ## other than F_init factors are error factors.
+  wrapped <- !is.null(gfa_fit$error_ix) | !is.null(gfa_fit$num_single)
+  n_est_fixed <- if(is.null(gfa_fit$num_est_fixed)) 0 else gfa_fit$num_est_fixed
+  if(n_est_fixed > 0){
+    F_fixed <- fit$F_pm[, seq_len(n_est_fixed), drop = FALSE]
+  }else{
+    F_fixed <- NULL
+  }
+  if(wrapped){
+    n_single <- gfa_fit$num_single
+    n_error <- length(gfa_fit$error_ix)
+  }else{
+    n_single <- 0
+    n_error <- NULL
+  }
+
+  fit <- flash_backfit(fit, maxiter = params$max_iter,
+                       extrapolate = params$extrapolate)
   fit$method <- method
-
-  if(is.null(fit$flash_fit$maxiter.reached) & wrapup){
-    fit <- flash_nullcheck(fit, tol = 0, remove = TRUE)
-    fit <- gfa_duplicate_check(fit,
-                               dim = 2,
-                               check_thresh = params$duplicate_check_thresh)
-    if(single_check){
-      fit <- gfa_singletrait_check(fit, check_thresh = params$singletrait_check_thresh, params = params)
-
-      ret <- gfa_wrapup(fit,
-                        method = method,
-                        scale = scale,
-                        num_single_fixed = fit$num_single_fixed,
-                        nullcheck = TRUE)
-    }else{
-      ret <- gfa_wrapup(fit,
-                        method = method,
-                        scale = scale,
-                        num_single_fixed = 0,
-                        nullcheck = TRUE)
-    }
-    ret$R <- gfa_fit$R
-    ret$params <- params
+  if(is.null(fit$flash_fit$maxiter.reached)){
+    ret <- gfa_postfit(fit, method = method, scale = scale, params = params,
+                       single_check = single_check, F_fixed = F_fixed,
+                       n_single = n_single, n_error = n_error)
   }else{
     ret <- list(fit = fit,
-                params = dat$params,
-                scale = dat$scale,
-                R = dat$R)
+                method = method,
+                params = params,
+                scale = scale,
+                num_single = gfa_fit$num_single,
+                error_ix = gfa_fit$error_ix,
+                num_est_fixed = gfa_fit$num_est_fixed)
   }
+  ret$R <- gfa_fit$R
   return(ret)
 }
 

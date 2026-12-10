@@ -45,7 +45,8 @@ If using B_hat, you must also provide S.}
 
 \item{wrapup}{If FALSE, GFA will not perform wrap-up steps. Advanced option used for debugging.}
 
-\item{F_init}{Initial estimate of F (optional).}
+\item{F_init}{Initial estimate of F (optional). A matrix with one row per trait (in the same order as the
+columns of Z_hat or B_hat) and one column per factor, on the same scale as the returned F_hat (see Details).}
 
 \item{fix_F, freeze_F}{Options for fixing F at initialization. See Details.}
 }
@@ -69,7 +70,9 @@ We recommend using the Z_hat/N option if sample sizes are available.
 The params list includes the following elements which can be modified.
 Most users will not need to modify any of these, except possibly `max_iter`.
 
-kmax: Maximum number of factors. Defaults to twice the number of traits
+kmax: Maximum number of factors added by the greedy search. Defaults to twice the number of traits.
+If kmax = 0, no factors are added by the greedy search. The fit then contains only the factors in F_init
+(if supplied), single-trait factors (if single_check = TRUE) and the fixed factors for R.
 
 cond_num: Maximum allowable condition number for R. Defaults to 1000.
 
@@ -81,16 +84,28 @@ ebnm_fn_F and ebnm_fn_L: Prior families for factors and loadings. Defaults to po
 
 init_fn: Flashier initialization function.
 
+F_init should be supplied on the same scale as F_hat: the standardized trait (or liability) scale if
+Z_hat and N are given, the natural trait scale if B_hat and S are given, or the z-score scale if Z_hat is
+given without N. For example, F_hat from a previous GFA fit can be passed directly. Only the direction of each
+column matters, since columns of F are only identified up to scaling.
+
 fix_F and freeze_F provide different ways to fix initial estimates. If fix_F is TRUE, the factors
 supplied to F_init will not be updated. However, GFA will be allowed to add additional factors to the final fit.
-If freeze_F is TRUE, GFA will not add additional factors and the final value of F_hat will be equal to F_init
-up to column scaling constants.
+If freeze_F is TRUE, GFA will not add additional multi-trait factors and the multi-trait factors in F_hat
+will be equal to F_init up to column scaling constants (factors whose loadings are estimated to be zero are
+removed). In both cases, the fixed factors are the first columns of F_hat, and the number of fixed factors
+remaining in the fit is returned as num_est_fixed.
+Single-trait factors are still added when freeze_F is TRUE. These capture trait-specific
+effects (part of the Theta term in the GFA model) and are returned separately in F_hat_single.
 
 The returned object will be a list with the following elements: F_hat (factor estimate), L_hat (loadings estimate), F_hat_single (the columns of
 F_hat corresponding to single trait factors), F_hat_multi (the columns of F corresponding to multi-trait factors), fit (a flashier object),
-scale (the scaling factor used), method (internal method type). If there are more than zero factors, the object will also include gfa_pve which
-includes genet_var (the total variance explained by the set of variants used in estimation) and pve which is a traits by factors matrix.
-The (i,j) element of pve gives the proportion of trait i hertiability explained by factor j.
+scale (the scaling factor used), method (internal method type). If there are more than zero multi-trait or single-trait factors,
+the object will also include gfa_pve which includes genet_var (the total variance explained by the set of variants used in estimation),
+pve, pve_single and pve_theta. pve is a traits by multi-trait factors matrix (columns matching F_hat) whose (i,j) element gives the
+proportion of trait i heritability explained by factor j. pve_single is a traits by single-trait factors matrix (columns matching
+F_hat_single), and pve_theta is the proportion of each trait's heritability explained by the trait-specific term (theta) that is not
+captured by a single-trait factor. For each trait, rowSums(pve) + rowSums(pve_single) + pve_theta = 1.
 
 To compute credible intervals for pve, see gfa_intervals().
 To compute GLS estimates of factor loadings see gfa_loadings_gls().
